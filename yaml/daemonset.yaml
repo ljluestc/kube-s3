@@ -39,6 +39,8 @@ spec:
       - name: devfuse
         hostPath:
           path: /dev/fuse
+          type: CharDevice
       - name: mntdatas3fs
         hostPath:
           path: /mnt/data-s3-fs
+          type: DirectoryOrCreate

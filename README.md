@@ -111,5 +111,31 @@ mountPropagation: Bidirectional
 ```
 
 which enables the volume to be mounted as shared inside the pod. When the container starts. it will mount the S3 bucket
-onto `/var/s3` and consequently the data will be available under `/mnt/data-s3fs` on the host and thus to any other 
-container/pod running on it (and has `/mnt/data-s3fs` mounted too). 
+onto `/var/s3` and consequently the data will be available under `/mnt/data-s3-fs` on the host and thus to any other 
+container/pod running on it (and has `/mnt/data-s3-fs` mounted too). 
+
+## K3S + containerd notes
+If the S3 mount is visible *inside the container* but **not on the host**, the most common reason is that the host
+mountpoint (or its parent mount) is not configured as a shared mount.
+
+On many systems `/` (and therefore `/mnt`) defaults to `private`, which prevents propagation from the container mount
+namespace back to the host.
+
+One safe approach is to make the specific mountpoint shared:
+
+```sh
+sudo mkdir -p /mnt/data-s3-fs
+sudo mount --bind /mnt/data-s3-fs /mnt/data-s3-fs
+sudo mount --make-rshared /mnt/data-s3-fs
+```
+
+After that, re-apply the daemonset and verify on the host:
+
+```sh
+kubectl apply -f ./yaml/secret.yaml
+kubectl apply -f ./yaml/daemonset.yaml
+
+# on the host
+df -hT | grep data-s3
+mount | grep data-s3
+```
